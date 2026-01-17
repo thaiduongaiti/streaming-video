@@ -1,0 +1,993 @@
+<!doctype html>
+<html lang="vi">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HLS Video Streaming Platform</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+            padding: 30px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border-radius: 20px;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.1);
+        }
+
+        .header h1 {
+            font-size: 2.5em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        .header p {
+            font-size: 1.1em;
+            opacity: 0.9;
+        }
+
+        .upload-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .upload-section h2 {
+            color: #667eea;
+            margin-bottom: 25px;
+            font-size: 1.8em;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #333;
+            font-weight: 600;
+            font-size: 1.05em;
+        }
+
+        .form-group input[type="text"] {
+            width: 100%;
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1em;
+            transition: all 0.3s ease;
+        }
+
+        .form-group input[type="text"]:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .file-input-wrapper {
+            position: relative;
+            display: inline-block;
+            width: 100%;
+        }
+
+        .file-input-wrapper input[type="file"] {
+            position: absolute;
+            left: -9999px;
+        }
+
+        .file-input-label {
+            display: block;
+            padding: 20px;
+            background: #f8f9fa;
+            border: 3px dashed #667eea;
+            border-radius: 10px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .file-input-label:hover {
+            background: #e8ecff;
+            border-color: #764ba2;
+        }
+
+        .file-input-label.has-file {
+            background: #e8f5e9;
+            border-color: #4caf50;
+        }
+
+        .file-name {
+            margin-top: 10px;
+            color: #666;
+            font-size: 0.95em;
+        }
+
+        .upload-btn {
+            width: 100%;
+            padding: 16px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 10px;
+            font-size: 1.1em;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            margin-top: 20px;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:active {
+            transform: translateY(0);
+        }
+
+        .upload-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .player-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .player-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .status-bar {
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .status-bar.processing {
+            background: #fff3cd;
+            border-left: 4px solid #ffc107;
+        }
+
+        .status-bar.ready {
+            background: #d4edda;
+            border-left: 4px solid #28a745;
+        }
+
+        .status-bar.error {
+            background: #f8d7da;
+            border-left: 4px solid #dc3545;
+        }
+
+        .spinner {
+            width: 20px;
+            height: 20px;
+            border: 3px solid #f3f3f3;
+            border-top: 3px solid #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            display: none;
+        }
+
+        .status-bar.processing .spinner {
+            display: block;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        video {
+            width: 100%;
+            max-width: 100%;
+            border-radius: 10px;
+            background: #000;
+            box-shadow: 0 5px 20px rgba(0, 0, 0, 0.3);
+        }
+
+        .log-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .log-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        pre {
+            background: #1e1e1e;
+            color: #d4d4d4;
+            padding: 20px;
+            border-radius: 10px;
+            overflow-x: auto;
+            font-size: 0.9em;
+            line-height: 1.6;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+
+        .quality-info {
+            display: inline-block;
+            padding: 5px 12px;
+            background: #667eea;
+            color: white;
+            border-radius: 20px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+
+        .quality-selector {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+            padding: 15px 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+            margin-bottom: 20px;
+        }
+
+        .quality-label {
+            font-weight: 600;
+            color: #333;
+            font-size: 1.05em;
+        }
+
+        .quality-dropdown {
+            flex: 1;
+            padding: 10px 15px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 1em;
+            background: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            max-width: 250px;
+        }
+
+        .quality-dropdown:hover {
+            border-color: #667eea;
+        }
+
+        .quality-dropdown:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .quality-dropdown option {
+            padding: 10px;
+        }
+
+        .library-section {
+            background: white;
+            border-radius: 20px;
+            padding: 40px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            margin-bottom: 30px;
+        }
+
+        .library-section h2 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.8em;
+        }
+
+        .video-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 20px;
+        }
+
+        .video-card {
+            background: #f8f9fa;
+            border-radius: 12px;
+            padding: 20px;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s ease;
+            cursor: pointer;
+        }
+
+        .video-card:hover {
+            border-color: #667eea;
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+            transform: translateY(-2px);
+        }
+
+        .video-card-header {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+
+        .video-card-icon {
+            font-size: 2em;
+        }
+
+        .video-card-title {
+            font-weight: 600;
+            font-size: 1.1em;
+            color: #333;
+            word-break: break-word;
+        }
+
+        .video-card-qualities {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 6px;
+            margin-bottom: 12px;
+        }
+
+        .quality-badge {
+            padding: 4px 10px;
+            background: #667eea;
+            color: white;
+            border-radius: 12px;
+            font-size: 0.85em;
+            font-weight: 500;
+        }
+
+        .quality-badge.processing {
+            background: #ffc107;
+            color: #333;
+        }
+
+        .video-card-time {
+            color: #666;
+            font-size: 0.9em;
+            margin-bottom: 12px;
+        }
+
+        .video-card-actions {
+            display: flex;
+            gap: 10px;
+        }
+
+        .video-card-btn {
+            flex: 1;
+            padding: 10px;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .video-card-btn.play {
+            background: #667eea;
+            color: white;
+        }
+
+        .video-card-btn.play:hover {
+            background: #5568d3;
+        }
+
+        .video-card-btn.delete {
+            background: #dc3545;
+            color: white;
+        }
+
+        .video-card-btn.delete:hover {
+            background: #c82333;
+        }
+
+        .loading-library {
+            text-align: center;
+            padding: 40px;
+            color: #666;
+            font-size: 1.1em;
+        }
+
+        .no-videos {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .no-videos-icon {
+            font-size: 4em;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8em;
+            }
+
+            .upload-section, .player-section, .log-section, .library-section {
+                padding: 25px;
+            }
+
+            .video-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🎬 HLS Video Streaming Platform</h1>
+            <p>Upload video và chuyển đổi sang 4 độ phân giải (1080p/720p/480p/240p) - CPU tối ưu (~60-80%)</p>
+        </div>
+
+        <div class="upload-section">
+            <h2>📤 Upload Video</h2>
+            
+            <div class="form-group">
+                <label for="name">Tên video:</label>
+                <input id="name" type="text" placeholder="Nhập tên video..." value="demo-video" />
+            </div>
+
+            <div class="form-group">
+                <label>Chọn file video:</label>
+                <div class="file-input-wrapper">
+                    <input type="file" id="file" accept="video/*" />
+                    <label for="file" id="fileLabel" class="file-input-label">
+                        <div style="font-size: 3em;">📁</div>
+                        <div style="margin-top: 10px; font-weight: 600;">Click để chọn video</div>
+                        <div style="margin-top: 5px; color: #666; font-size: 0.9em;">Hỗ trợ: MP4, AVI, MOV, MKV...</div>
+                        <div id="fileName" class="file-name"></div>
+                    </label>
+                </div>
+            </div>
+
+            <button id="btn" class="upload-btn">🚀 Bắt đầu Upload & Xử lý</button>
+        </div>
+
+        <div class="player-section">
+            <h2>▶️ Video Player</h2>
+            <div id="status" class="status-bar">
+                <div class="spinner"></div>
+                <div id="statusText">Chưa có video nào được tải lên</div>
+            </div>
+            
+            <div class="quality-selector" id="qualitySelector" style="display: none;">
+                <label for="qualitySelect">
+                    <span class="quality-label">🎬 Chất lượng:</span>
+                </label>
+                <select id="qualitySelect" class="quality-dropdown">
+                    <option value="-1">Auto (Tự động)</option>
+                </select>
+            </div>
+            
+            <video id="video" controls></video>
+        </div>
+
+        <div class="log-section">
+            <h2>📋 Log</h2>
+            <pre id="log">Sẵn sàng để upload video...</pre>
+        </div>
+
+        <div class="library-section">
+            <h2>📚 Thư Viện Video</h2>
+            <div id="videoLibrary" class="video-grid">
+                <div class="loading-library">Đang tải danh sách video...</div>
+            </div>
+        </div>
+    </div>
+
+<script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+<script>
+    const logEl = document.getElementById("log");
+    const statusEl = document.getElementById("status");
+    const statusText = document.getElementById("statusText");
+    const video = document.getElementById("video");
+    const fileInput = document.getElementById("file");
+    const fileLabel = document.getElementById("fileLabel");
+    const fileName = document.getElementById("fileName");
+    const uploadBtn = document.getElementById("btn");
+    const qualitySelector = document.getElementById("qualitySelector");
+    const qualitySelect = document.getElementById("qualitySelect");
+
+    let currentHls = null;
+
+    // Xử lý khi chọn file
+    fileInput.addEventListener("change", (e) => {
+        const file = e.target.files[0];
+        if (file) {
+            fileName.textContent = `📄 ${file.name} (${formatFileSize(file.size)})`;
+            fileLabel.classList.add("has-file");
+        } else {
+            fileName.textContent = "";
+            fileLabel.classList.remove("has-file");
+        }
+    });
+
+    function formatFileSize(bytes) {
+        if (bytes === 0) return '0 Bytes';
+        const k = 1024;
+        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+        const i = Math.floor(Math.log(bytes) / Math.log(k));
+        return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+    }
+
+    const log = (m) => {
+        const timestamp = new Date().toLocaleTimeString('vi-VN');
+        logEl.textContent += `[${timestamp}] ${m}\n`;
+        logEl.scrollTop = logEl.scrollHeight;
+    };
+
+    function setStatus(message, type = 'info') {
+        statusText.textContent = message;
+        statusEl.className = 'status-bar';
+        if (type === 'processing') {
+            statusEl.classList.add('processing');
+        } else if (type === 'ready') {
+            statusEl.classList.add('ready');
+        } else if (type === 'error') {
+            statusEl.classList.add('error');
+        }
+    }
+
+    async function sleep(ms) { 
+        return new Promise(r => setTimeout(r, ms)); 
+    }
+
+    async function pollStatus(videoId) {
+        let dots = 0;
+        while (true) {
+            const res = await fetch("/api/status/" + videoId);
+            if (!res.ok) throw new Error("Status API failed: " + res.status);
+            const data = await res.json();
+
+            dots = (dots + 1) % 4;
+            const dotStr = '.'.repeat(dots);
+            
+            if (data.status === "PROCESSING") {
+                const progressText = data.progress || "Đang xử lý";
+                setStatus(`${progressText}${dotStr}`, 'processing');
+            } else if (data.status === "PARTIAL_READY") {
+                // Video đã encode xong 1 vài độ phân giải, có thể xem được!
+                log(`✅ ${data.progress} - Có thể xem video ngay!`);
+                return data; // Trả về để play luôn
+            } else if (data.status === "READY") {
+                return data;
+            } else if (data.status === "FAILED") {
+                throw new Error(data.error || "Transcoding failed");
+            }
+
+            await sleep(1500);
+        }
+    }
+
+    function updateQualityOptions(hls) {
+        // Xóa các option cũ (giữ lại Auto)
+        qualitySelect.innerHTML = '<option value="-1">Auto (Tự động)</option>';
+        
+        // Thêm các level có sẵn (sort từ cao xuống thấp)
+        const sortedLevels = hls.levels
+            .map((level, index) => ({ level, index }))
+            .sort((a, b) => b.level.height - a.level.height);
+        
+        sortedLevels.forEach(({ level, index }) => {
+            const option = document.createElement('option');
+            option.value = index;
+            
+            // Định dạng label đẹp
+            let label = `${level.height}p`;
+            if (level.height >= 1080) label += ' - Full HD';
+            else if (level.height >= 720) label += ' - HD';
+            else if (level.height >= 480) label += ' - SD';
+            else label += ' - Low';
+            
+            label += ` (${Math.round(level.bitrate/1000)} kbps)`;
+            option.textContent = label;
+            
+            qualitySelect.appendChild(option);
+        });
+        
+        // Hiện dropdown
+        qualitySelector.style.display = 'flex';
+        
+        log(`📊 Có ${hls.levels.length} chất lượng: ${sortedLevels.map(l => l.level.height + 'p').join(', ')}`);
+    }
+
+    // Handle quality change
+    qualitySelect.addEventListener('change', (e) => {
+        if (!currentHls) return;
+        
+        const selectedLevel = parseInt(e.target.value);
+        
+        if (selectedLevel === -1) {
+            // Auto mode
+            currentHls.currentLevel = -1; // Enable ABR
+            log('🔄 Chuyển sang chế độ Auto (Adaptive Bitrate)');
+            setStatus('🔄 Chế độ Auto - Tự động chọn chất lượng tốt nhất', 'ready');
+        } else {
+            // Manual mode - lock vào level cụ thể
+            currentHls.currentLevel = selectedLevel;
+            const level = currentHls.levels[selectedLevel];
+            log(`🎯 Khóa chất lượng: ${level.height}p @ ${Math.round(level.bitrate/1000)} kbps`);
+            setStatus(`🎯 Đang phát: ${level.height}p (Cố định)`, 'ready');
+        }
+    });
+
+    async function pollStatusUntilComplete(videoId) {
+        let dots = 0;
+        while (true) {
+            const res = await fetch("/api/status/" + videoId);
+            if (!res.ok) throw new Error("Status API failed: " + res.status);
+            const data = await res.json();
+
+            dots = (dots + 1) % 4;
+            const dotStr = '.'.repeat(dots);
+            
+            if (data.status === "READY") {
+                return data;
+            } else if (data.status === "FAILED") {
+                throw new Error(data.error || "Transcoding failed");
+            } else {
+                const progressText = data.progress || "Đang xử lý";
+                setStatus(`▶️ Đang phát (${progressText}${dotStr})`, 'processing');
+            }
+
+            await sleep(2000);
+        }
+    }
+
+    function playHls(masterUrl, videoId, isPartial = false) {
+        // Dọn dẹp player cũ
+        if (currentHls) {
+            currentHls.destroy();
+            currentHls = null;
+        }
+        
+        // Reset quality selector về Auto
+        qualitySelect.value = '-1';
+        
+        video.pause();
+        video.removeAttribute("src");
+        video.load();
+
+        if (window.Hls && Hls.isSupported()) {
+            currentHls = new Hls({
+                debug: false,
+                enableWorker: true,
+                lowLatencyMode: false,
+            });
+
+            currentHls.loadSource(masterUrl);
+            currentHls.attachMedia(video);
+
+            currentHls.on(Hls.Events.MANIFEST_PARSED, () => {
+                const qualityText = isPartial 
+                    ? `(Một số chất lượng, đang encode thêm...)` 
+                    : `Tìm thấy ${currentHls.levels.length} chất lượng video`;
+                    
+                log(`✅ Manifest parsed thành công! ${qualityText}`);
+                currentHls.levels.forEach((level, i) => {
+                    log(`   - Level ${i}: ${level.height}p @ ${Math.round(level.bitrate/1000)} kbps`);
+                });
+                
+                // Cập nhật dropdown chất lượng
+                updateQualityOptions(currentHls);
+                
+                if (isPartial) {
+                    setStatus('▶️ Đang phát (đang encode thêm độ phân giải cao hơn...)', 'processing');
+                } else {
+                    setStatus('✅ Sẵn sàng phát video', 'ready');
+                }
+                
+                video.play().catch((err) => {
+                    log("⚠️ Autoplay bị chặn, vui lòng bấm nút Play");
+                    const statusMsg = isPartial 
+                        ? '▶️ Sẵn sàng phát (Bấm Play - Đang encode thêm...)' 
+                        : '✅ Sẵn sàng phát video (Bấm Play để xem)';
+                    setStatus(statusMsg, isPartial ? 'processing' : 'ready');
+                });
+            });
+
+            currentHls.on(Hls.Events.LEVEL_SWITCHED, (event, data) => {
+                const level = currentHls.levels[data.level];
+                const quality = `<span class="quality-info">${level.height}p - ${Math.round(level.bitrate/1000)} kbps</span>`;
+                
+                // Kiểm tra xem có đang ở Auto mode không
+                const isAutoMode = currentHls.currentLevel === -1;
+                const modeText = isAutoMode ? '(Auto)' : '(Cố định)';
+                
+                setStatus(`▶️ Đang phát: ${quality} ${modeText}`, 'ready');
+                log(`🎬 Chuyển sang chất lượng: ${level.height}p @ ${Math.round(level.bitrate/1000)} kbps ${modeText}`);
+            });
+
+            currentHls.on(Hls.Events.ERROR, (event, data) => {
+                if (data.fatal) {
+                    log(`❌ HLS ERROR (FATAL): ${data.type} - ${data.details}`);
+                    setStatus('❌ Lỗi phát video', 'error');
+                    
+                    switch(data.type) {
+                        case Hls.ErrorTypes.NETWORK_ERROR:
+                            log("⚠️ Lỗi mạng, thử tải lại...");
+                            currentHls.startLoad();
+                            break;
+                        case Hls.ErrorTypes.MEDIA_ERROR:
+                            log("⚠️ Lỗi media, thử khôi phục...");
+                            currentHls.recoverMediaError();
+                            break;
+                        default:
+                            log("⚠️ Lỗi không thể khôi phục");
+                            currentHls.destroy();
+                            break;
+                    }
+                } else {
+                    log(`⚠️ HLS Warning: ${data.details}`);
+                }
+            });
+        } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
+            // Safari native HLS
+            video.src = masterUrl;
+            setStatus('✅ Sẵn sàng phát video', 'ready');
+            video.play().catch(() => {
+                log("⚠️ Autoplay bị chặn, vui lòng bấm nút Play");
+            });
+        } else {
+            alert("❌ Browser không hỗ trợ HLS");
+            log("❌ Browser không hỗ trợ HLS");
+        }
+    }
+
+    uploadBtn.onclick = async () => {
+        try {
+            const f = fileInput.files[0];
+            const name = document.getElementById("name").value.trim() || "video";
+            
+            if (!f) {
+                alert("⚠️ Vui lòng chọn file video!");
+                return;
+            }
+
+            // Disable button và reset
+            uploadBtn.disabled = true;
+            uploadBtn.textContent = "⏳ Đang xử lý...";
+            logEl.textContent = "";
+            log("🚀 Bắt đầu quá trình upload và xử lý video...");
+            log(`📁 File: ${f.name} (${formatFileSize(f.size)})`);
+            log(`📝 Tên video: ${name}`);
+
+            setStatus("⏳ Đang upload video lên server...", 'processing');
+
+            const fd = new FormData();
+            fd.append("name", name);
+            fd.append("file", f);
+
+            // Upload
+            log("📤 Đang upload...");
+            const upRes = await fetch("/api/upload", { method: "POST", body: fd });
+            
+            if (!upRes.ok) {
+                const errorText = await upRes.text();
+                throw new Error(`Upload failed: ${upRes.status} - ${errorText}`);
+            }
+            
+            const upData = await upRes.json();
+            log(`✅ Upload thành công! Video ID: ${upData.videoId}`);
+            log(`📊 Trạng thái: ${upData.status}`);
+
+            // Poll status - sẽ return ngay khi PARTIAL_READY (có video để xem)
+            log("⏳ Đang chờ FFmpeg xử lý video...");
+            setStatus("⏳ Đang xử lý video... (Encode 2 độ/lần, CPU ~70-80%, xong 480p+240p xem ngay!)", 'processing');
+            
+            const stData = await pollStatus(upData.videoId);
+            
+            if (stData.status === "PARTIAL_READY") {
+                log(`✅ ${stData.progress}`);
+                log(`🎬 Master URL: ${stData.masterUrl}`);
+                log("▶️ Đang khởi tạo player với độ phân giải có sẵn...");
+                
+                // Play video với độ phân giải đã có
+                playHls(stData.masterUrl, upData.videoId, true);
+                
+                // Tiếp tục poll để đợi encode xong hết
+                log("⏳ Tiếp tục encode các độ phân giải còn lại...");
+                
+                const finalData = await pollStatusUntilComplete(upData.videoId);
+                log(`✅ Hoàn tất tất cả độ phân giải!`);
+                log(`🎬 Cập nhật master URL: ${finalData.masterUrl}`);
+                
+                // Reload player với đầy đủ độ phân giải
+                playHls(finalData.masterUrl, upData.videoId, false);
+                
+            } else if (stData.status === "READY") {
+                log(`✅ Xử lý hoàn tất!`);
+                log(`🎬 Master URL: ${stData.masterUrl}`);
+                log("▶️ Đang khởi tạo player...");
+                playHls(stData.masterUrl, upData.videoId, false);
+            }
+
+        } catch (e) {
+            log(`❌ LỖI: ${e.message}`);
+            if (e.stack) {
+                log(`Stack trace: ${e.stack}`);
+            }
+            setStatus(`❌ Lỗi: ${e.message}`, 'error');
+            alert(`❌ Có lỗi xảy ra: ${e.message}`);
+            
+            // Ẩn quality selector khi lỗi
+            qualitySelector.style.display = 'none';
+        } finally {
+            uploadBtn.disabled = false;
+            uploadBtn.textContent = "🚀 Bắt đầu Upload & Xử lý";
+        }
+    };
+    
+    // Ẩn quality selector ban đầu
+    qualitySelector.style.display = 'none';
+
+    // ===== THƯ VIỆN VIDEO =====
+    
+    async function loadVideoLibrary() {
+        const libraryDiv = document.getElementById('videoLibrary');
+        
+        try {
+            const res = await fetch('/api/videos');
+            if (!res.ok) throw new Error('Failed to load videos');
+            
+            const videos = await res.json();
+            
+            if (videos.length === 0) {
+                libraryDiv.innerHTML = `
+                    <div class="no-videos">
+                        <div class="no-videos-icon">📹</div>
+                        <div>Chưa có video nào. Hãy upload video đầu tiên!</div>
+                    </div>
+                `;
+                return;
+            }
+            
+            libraryDiv.innerHTML = videos.map(video => {
+                const timeAgo = formatTimeAgo(video.createdAt);
+                const qualitiesHtml = video.qualities.map(q => 
+                    `<span class="quality-badge">${q}</span>`
+                ).join('');
+                
+                const isProcessing = video.status === 'PROCESSING' || video.status === 'PARTIAL_READY';
+                const statusBadge = isProcessing 
+                    ? `<span class="quality-badge processing">⏳ ${video.progress || 'Đang xử lý'}</span>`
+                    : '';
+                
+                return `
+                    <div class="video-card" data-video-id="${video.videoId}">
+                        <div class="video-card-header">
+                            <div class="video-card-icon">🎬</div>
+                            <div class="video-card-title">${video.videoId}</div>
+                        </div>
+                        <div class="video-card-qualities">
+                            ${qualitiesHtml}
+                            ${statusBadge}
+                        </div>
+                        <div class="video-card-time">📅 ${timeAgo}</div>
+                        <div class="video-card-actions">
+                            <button class="video-card-btn play" onclick="playVideoFromLibrary('${video.videoId}', '${video.masterUrl}')">
+                                ▶️ Phát
+                            </button>
+                            <button class="video-card-btn delete" onclick="deleteVideoFromLibrary('${video.videoId}')">
+                                🗑️ Xóa
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            
+        } catch (e) {
+            libraryDiv.innerHTML = `
+                <div class="loading-library" style="color: #dc3545;">
+                    ❌ Lỗi tải danh sách: ${e.message}
+                </div>
+            `;
+        }
+    }
+
+    function formatTimeAgo(timestamp) {
+        const now = Date.now();
+        const diff = now - timestamp;
+        const seconds = Math.floor(diff / 1000);
+        const minutes = Math.floor(seconds / 60);
+        const hours = Math.floor(minutes / 60);
+        const days = Math.floor(hours / 24);
+        
+        if (days > 0) return `${days} ngày trước`;
+        if (hours > 0) return `${hours} giờ trước`;
+        if (minutes > 0) return `${minutes} phút trước`;
+        return 'Vừa xong';
+    }
+
+    window.playVideoFromLibrary = function(videoId, masterUrl) {
+        log(`📺 Phát video từ thư viện: ${videoId}`);
+        playHls(masterUrl, videoId, false);
+        
+        // Scroll lên player
+        document.querySelector('.player-section').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    window.deleteVideoFromLibrary = async function(videoId) {
+        if (!confirm(`Bạn có chắc muốn xóa video "${videoId}"?\n\nVideo sẽ bị xóa vĩnh viễn!`)) {
+            return;
+        }
+        
+        try {
+            log(`🗑️ Đang xóa video: ${videoId}`);
+            
+            const res = await fetch(`/api/videos/${videoId}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Failed to delete video');
+            
+            log(`✅ Đã xóa video: ${videoId}`);
+            
+            // Reload library
+            await loadVideoLibrary();
+            
+            // Nếu đang phát video này thì dừng
+            if (currentHls) {
+                currentHls.destroy();
+                currentHls = null;
+                video.pause();
+                video.src = '';
+                setStatus('Video đã bị xóa', 'error');
+                qualitySelector.style.display = 'none';
+            }
+            
+        } catch (e) {
+            log(`❌ Lỗi xóa video: ${e.message}`);
+            alert(`Lỗi xóa video: ${e.message}`);
+        }
+    };
+
+    // Load library khi trang load
+    loadVideoLibrary();
+
+    // Reload library sau khi upload xong
+    const originalUploadHandler = uploadBtn.onclick;
+    uploadBtn.onclick = async function() {
+        await originalUploadHandler.call(this);
+        // Reload library sau 2s
+        setTimeout(loadVideoLibrary, 2000);
+    };
+
+    // Log khởi tạo
+    log("✨ Hệ thống sẵn sàng!");
+    log("📌 Hướng dẫn:");
+    log("   1. Nhập tên video");
+    log("   2. Chọn file video từ máy tính");
+    log("   3. Nhấn 'Bắt đầu Upload & Xử lý'");
+    log("   4. Đợi ~30-60s encode 480p+240p → Xem video ngay!");
+    log("   5. Video sẽ tự động phát khi hoàn tất");
+</script>
+</body>
+</html>
